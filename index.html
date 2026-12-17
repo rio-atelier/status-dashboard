@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#F3F7FD">
+<title>状態ダッシュボード</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="app-icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="app-icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&family=Shippori+Mincho:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* ===== Pearl Blue Bunny — Official shared design tokens (02_TOKENS/design-tokens.css) ===== */
+:root{
+  --pbb-pearl-white:#F9FAFE; --pbb-snow-white:#FFFFFF; --pbb-pearl-blue:#A9BFE8; --pbb-royal-mist-blue:#829ED2;
+  --pbb-ice-blue:#E7EFFB; --pbb-powder-blue:#D6E3F6; --pbb-soft-lavender:#DCD6F0; --pbb-rose-mist:#EBD5E0;
+  --pbb-pearl-silver:#DCE2EC; --pbb-champagne-gold:#D8C49D; --pbb-cloud-gray:#EEF1F7; --pbb-deep-blue-gray:#53627F;
+  --pbb-muted-blue-gray:#8995AA; --pbb-light-gray:#AAB2C1; --pbb-soft-border:#DFE6F2; --pbb-rabbit-card:#FEFBFF;
+  --pbb-gradient-blue:linear-gradient(135deg,#B8CBEE 0%,#91ACDF 100%);
+  --pbb-gradient-background:linear-gradient(180deg,#FFFFFF 0%,#F3F7FD 100%);
+  --pbb-gradient-lavender:linear-gradient(135deg,#E8E2F5 0%,#D8D9F1 100%);
+  --pbb-font-sans:"Zen Maru Gothic","Hiragino Maru Gothic ProN","Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;
+  --pbb-font-login-heading:"Shippori Mincho","Noto Serif JP",serif;
+  --pbb-size-primary-value:18px; --pbb-size-primary-value-weight:500; --pbb-size-secondary-number:11px;
+  --pbb-size-card-heading:11.5px; --pbb-size-todo-item:11.5px; --pbb-size-notice-body:11.5px; --pbb-size-notice-date:11px;
+  --pbb-size-report-body:11px; --pbb-size-supplement:10.5px; --pbb-size-date-pill:10.5px;
+  --pbb-size-badge-heading:10px; --pbb-size-badge-supplement:9px; --pbb-size-tab-label:11px;
+  --pbb-size-login-input:14px; --pbb-size-login-button:14px; --pbb-size-login-description:12px; --pbb-size-login-heading:19px;
+}
+/* ===== Base ===== */
+html{touch-action:manipulation;-webkit-text-size-adjust:100%}
+*{box-sizing:border-box}
+body{margin:0;font-family:var(--pbb-font-sans);background:var(--pbb-gradient-background);color:var(--pbb-deep-blue-gray);min-height:100vh;min-height:100dvh}
+.hidden{display:none!important}
+.wrap{max-width:560px;margin:0 auto;padding:calc(env(safe-area-inset-top,0px) + 14px) 10px 40px}
+h1.app-title{font-size:22px;font-weight:700;letter-spacing:.05em;color:var(--pbb-deep-blue-gray);margin:2px 4px 2px}
+.sub{font-size:var(--pbb-size-login-description);color:var(--pbb-muted-blue-gray);margin:0 4px}
+.goldline{height:1px;background:linear-gradient(90deg,transparent,var(--pbb-champagne-gold),transparent);margin:10px 0 12px;opacity:.8}
+/* Card: #FEFBFF flat, no glass / no gradient (SPEC: うさぎ色). Double frame per SPEC §7 */
+.card{background:var(--pbb-rabbit-card);border:1.5px solid #D5DBF5;border-radius:20px;padding:9px 12px 8px;margin-bottom:12px;box-shadow:inset 0 0 0 3px #FFFFFF,inset 0 0 0 4.5px #DCE4F7,0 4px 14px rgba(131,158,210,.07)}
+.label{font-size:15px;font-weight:700;color:var(--pbb-deep-blue-gray);letter-spacing:.05em;margin:4px 0 10px}
+.label::after{content:'';display:block;height:1px;background:linear-gradient(90deg,var(--pbb-champagne-gold),transparent);margin-top:5px;opacity:.7}
+.note{font-size:var(--pbb-size-report-body);color:var(--pbb-muted-blue-gray);line-height:1.7}
+.err{font-size:13px;color:#A8556F;line-height:1.6}
+button{font-family:inherit}
+button.main{min-height:44px;padding:0 22px;border-radius:22px;background:linear-gradient(180deg,#CDDDF7 0%,#AEC6EF 42%,#91ACDF 100%);color:#fff;border:1px solid rgba(130,158,210,.6);font-weight:700;font-size:14px;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 4px 12px rgba(120,158,210,.25);text-shadow:0 1px 1px rgba(90,120,190,.25)}
+button.main:active{transform:scale(.97)}
+button.main:disabled{background:var(--pbb-soft-border);color:#93A1BC;box-shadow:none;text-shadow:none;cursor:default;transform:none}
+button.ghost{min-height:44px;padding:0 18px;border-radius:22px;background:linear-gradient(180deg,#FFFFFF,#F2F7FD);border:1px solid #B9CBEA;color:#3D4E78;font-weight:700;font-size:13.5px;cursor:pointer;box-shadow:inset 0 1px 0 #fff,0 2px 8px rgba(120,158,210,.12)}
+button.ghost:active{transform:scale(.97);background:var(--pbb-powder-blue)}
+button.ghost:disabled{opacity:.5;cursor:default;transform:none}
+button.danger{background:linear-gradient(180deg,#E7BFD1,#D89FB4);border:1px solid #D89FB4;color:#fff;font-weight:700}
+.linkbtn{background:none;border:none;color:var(--pbb-royal-mist-blue);font-weight:700;font-size:13px;cursor:pointer;padding:8px 10px;border-radius:999px}
+.linkbtn:active{background:var(--pbb-ice-blue)}
+/* Inputs: pearl-glass style is for input fields only */
+input[type=text],input[type=number],input[type=date],input[type=email],input[type=password],input[type=search],textarea{width:100%;padding:11px 12px;border:1px solid var(--pbb-soft-border);border-radius:12px;background:linear-gradient(180deg,rgba(255,255,255,.75) 0%,rgba(231,239,251,.55) 55%,rgba(255,255,255,.9) 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,1),inset 0 2px 6px rgba(131,158,210,.12),0 1px 3px rgba(131,158,210,.08);color:var(--pbb-deep-blue-gray);font-family:inherit;font-size:16px;margin-bottom:10px;-webkit-appearance:none;appearance:none}
+textarea{min-height:96px;resize:vertical;line-height:1.7}
+input::placeholder,textarea::placeholder{color:var(--pbb-muted-blue-gray)}
+input:focus,textarea:focus{border-color:var(--pbb-royal-mist-blue);box-shadow:0 0 0 3px rgba(130,158,210,.16),inset 0 2px 5px rgba(131,158,210,.09);outline:none}
+label.flabel{font-size:12px;color:var(--pbb-muted-blue-gray);display:block;margin:0 0 3px 2px;font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{min-height:36px;padding:0 14px;border-radius:999px;background:linear-gradient(180deg,#FFFFFF,#F4F8FD);border:1px solid #C4D4EF;color:#3D4E78;font-weight:700;font-size:13px;cursor:pointer;display:inline-flex;align-items:center;gap:5px;box-shadow:inset 0 1px 0 #fff,0 2px 5px rgba(131,158,210,.10)}
+.chip:active{transform:scale(.96)}
+.chip.on{background:linear-gradient(180deg,#CDDDF7,#91ACDF);color:#fff;border-color:rgba(130,158,210,.5)}
+.chip .cnt{font-size:11px;opacity:.75;font-weight:500}
+/* Segmented status switch (レシピの .seg 様式) */
+.seg{display:flex;gap:0;background:linear-gradient(180deg,#D9E5F8,#E9F1FC);border:1px solid #C2D5F0;border-radius:999px;padding:3px;box-shadow:inset 0 2px 6px rgba(120,158,210,.20)}
+.seg button{flex:1;min-height:36px;border:none;background:transparent;border-radius:999px;color:#66779F;font-weight:700;font-size:13px;cursor:pointer;font-family:inherit}
+.seg button.on{background:linear-gradient(180deg,#CDDDF7,#91ACDF);color:#fff;box-shadow:0 3px 9px rgba(120,158,210,.30)}
+.seg button:disabled{opacity:.5;cursor:default}
+/* Sorting rows */
+.sname{font-size:15px;font-weight:700;color:var(--pbb-deep-blue-gray);letter-spacing:.03em;margin:2px 0 4px;word-break:break-word}
+.sdesc{font-size:13px;color:var(--pbb-deep-blue-gray);line-height:1.7;margin:0 0 6px;word-break:break-word;white-space:pre-wrap}
+.smemo{font-size:12.5px;color:var(--pbb-deep-blue-gray);line-height:1.7;background:var(--pbb-ice-blue);border-radius:10px;padding:7px 10px;margin:0 0 8px;word-break:break-word;white-space:pre-wrap}
+.smemo .mtag{font-size:10.5px;font-weight:700;color:#4A6FA5;display:block;margin-bottom:2px}
+.del-note{font-size:11.5px;color:#A8556F;line-height:1.6;margin:8px 0 2px}
+.srow-btns{display:flex;gap:8px;margin-top:10px}
+.srow-btns button{flex:1}
+/* Modal */
+.cfm-back{position:fixed;inset:0;z-index:300;background:rgba(83,98,127,.38);display:flex;align-items:center;justify-content:center;padding:20px}
+.cfm-card{background:var(--pbb-rabbit-card);border:1px solid var(--pbb-soft-border);border-radius:20px;box-shadow:0 18px 40px rgba(83,98,127,.20);padding:22px 18px 18px;width:min(340px,90vw)}
+.cfm-msg{font-size:14px;color:var(--pbb-deep-blue-gray);margin:0 0 16px;line-height:1.7;text-align:center}
+.cfm-row{display:flex;gap:10px}
+.cfm-row button{flex:1}
+.empty{text-align:center;padding:18px 8px}
+.empty img{width:130px;max-width:50%;opacity:.95}
+.spin{display:inline-block;width:18px;height:18px;border:3px solid var(--pbb-powder-blue);border-top-color:var(--pbb-royal-mist-blue);border-radius:50%;animation:sp 0.8s linear infinite;vertical-align:-4px;margin-right:8px}
+@keyframes sp{to{transform:rotate(360deg)}}
+.auth-head{font-family:var(--pbb-font-login-heading);font-size:var(--pbb-size-login-heading);font-weight:600;color:var(--pbb-deep-blue-gray);letter-spacing:.06em;margin:6px 0 4px;text-align:center}
+.auth-mascot{display:block;width:120px;margin:6px auto 0}
+input.auth-in{font-size:var(--pbb-size-login-input)}
+button.auth-btn{font-size:var(--pbb-size-login-button);width:100%}
+.loading{text-align:center;padding:60px 8px}
+/* ===== 状態ダッシュボード固有 ===== */
+.measured-line{font-size:12.5px;font-weight:700;color:var(--pbb-royal-mist-blue);margin:0 4px 10px}
+.hero{background:linear-gradient(135deg,var(--pbb-pearl-blue) 0%,var(--pbb-soft-lavender) 60%,var(--pbb-rose-mist) 100%);border:1.5px solid #D5DBF5;border-radius:20px;padding:14px 16px 12px;margin-bottom:12px;box-shadow:0 4px 20px rgba(140,145,220,.25);color:#41466E}
+.hero-t{font-size:13px;font-weight:700;opacity:.8;margin:0 0 6px}
+.hero-big{font-size:34px;font-weight:700;line-height:1.1}
+.hero-mid{font-size:21px;font-weight:700}
+.hero-unit{font-size:12px;font-weight:700;margin-left:2px}
+.hero-note{font-size:11px;font-weight:500;opacity:.8;margin:6px 0 0;line-height:1.6}
+.hero-when{font-size:11px;opacity:.7;margin:2px 0 0}
+.bar{position:relative;height:12px;border-radius:999px;background:var(--pbb-ice-blue);overflow:hidden}
+.bar.sm{height:8px}
+.bar .fill{height:100%;border-radius:999px;background:var(--pbb-gradient-blue)}
+.bar .fill.pink{background:linear-gradient(90deg,#E7BFD1,#D89FB4)}
+.bar .fill.lav{background:var(--pbb-gradient-lavender)}
+.bar .mark{position:absolute;top:0;height:100%;width:2px;background:rgba(168,85,111,.7)}
+.bar.white{background:rgba(255,255,255,.5)}
+.bar.white .fill{background:rgba(255,255,255,.85)}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.tile{background:var(--pbb-rabbit-card);border:1.5px solid #D5DBF5;border-radius:20px;padding:10px 6px 8px;text-align:center;box-shadow:inset 0 0 0 3px #FFFFFF,inset 0 0 0 4.5px #DCE4F7,0 4px 14px rgba(131,158,210,.07)}
+.tile .v{font-size:23px;font-weight:700;color:var(--pbb-royal-mist-blue);line-height:1.2}
+.tile .v .u{font-size:11px;font-weight:700;margin-left:1px}
+.tile .l{font-size:11px;font-weight:500;color:var(--pbb-muted-blue-gray);margin-top:1px}
+.verdict{display:inline-block;border-radius:999px;padding:6px 16px;font-size:16px;font-weight:700}
+.verdict.v0{background:var(--pbb-powder-blue);color:#3D4E78}
+.verdict.v1{background:#E8E2F5;color:#6A559E}
+.verdict.v2{background:var(--pbb-rose-mist);color:#A8556F}
+.badge{display:inline-block;border-radius:999px;padding:2px 10px;font-size:11px;font-weight:700;white-space:nowrap}
+.badge.soft{background:var(--pbb-ice-blue);color:var(--pbb-muted-blue-gray)}
+.badge.peri{background:var(--pbb-powder-blue);color:#3D4E78}
+.badge.lav{background:#E8E2F5;color:#6A559E}
+.badge.rose{background:var(--pbb-rose-mist);color:#A8556F}
+.h3{font-size:13.5px;font-weight:700;color:var(--pbb-deep-blue-gray);margin:14px 0 6px}
+.h3:first-child{margin-top:2px}
+.lrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--pbb-soft-border)}
+.lrow:first-of-type{border-top:none}
+.lrow .nm{font-size:13.5px;font-weight:500;color:var(--pbb-deep-blue-gray);word-break:break-word;min-width:0}
+.lrow .dt{font-size:11.5px;color:var(--pbb-muted-blue-gray);line-height:1.6;word-break:break-word}
+.kvbox{background:var(--pbb-ice-blue);border-radius:12px;padding:8px 12px;display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px;margin-bottom:8px}
+.kvbox.rose{background:var(--pbb-rose-mist)}
+.kvbox .k{color:var(--pbb-muted-blue-gray)}
+.kvbox.rose .k{color:#A8556F}
+.kvbox .v{font-weight:700;color:var(--pbb-deep-blue-gray);text-align:right}
+.kvbox.rose .v{color:#A04F7D}
+.dotlist{list-style:none;margin:6px 0 0;padding:0}
+.dotlist li{display:flex;align-items:flex-start;gap:8px;font-size:13px;line-height:1.7;color:var(--pbb-deep-blue-gray);margin-bottom:5px}
+.dot{width:6px;height:6px;border-radius:50%;margin-top:8px;flex-shrink:0}
+.dot.pink{background:#D89FB4}
+.dot.peri{background:var(--pbb-pearl-blue)}
+.subbox{background:var(--pbb-ice-blue);border-radius:14px;padding:10px 12px;margin-top:14px}
+.skillchip{display:inline-block;border-radius:999px;background:var(--pbb-ice-blue);padding:6px 12px;font-size:12.5px;font-weight:500;color:var(--pbb-deep-blue-gray)}
+.big-num{font-size:29px;font-weight:700;color:var(--pbb-royal-mist-blue)}
+.ck-num{width:24px;height:24px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0}
+.ck-num.done{background:#D89FB4;color:#fff}
+.ck-num.next{background:var(--pbb-powder-blue);color:#3D4E78}
+.ck-num.other{background:var(--pbb-ice-blue);color:var(--pbb-muted-blue-gray)}
+.ck-title{font-size:13.5px;font-weight:500;color:var(--pbb-deep-blue-gray);word-break:break-word;min-width:0}
+.ck-title.done{color:var(--pbb-muted-blue-gray);text-decoration:line-through;text-decoration-color:rgba(216,159,180,.6)}
+.ck-title.skipped{color:var(--pbb-muted-blue-gray)}
+.ck-note{font-size:11px;color:var(--pbb-muted-blue-gray);white-space:nowrap}
+.editbox{background:var(--pbb-ice-blue);border-radius:14px;padding:10px 12px;margin-bottom:10px}
+.editbox input[type=text]{margin-bottom:8px}
+.segmini{display:flex;gap:0;background:linear-gradient(180deg,#FFFFFF,#EDF3FC);border:1px solid #C2D5F0;border-radius:999px;padding:2px}
+.segmini button{flex:1;min-height:30px;border:none;background:transparent;border-radius:999px;color:#66779F;font-weight:700;font-size:11.5px;cursor:pointer;font-family:inherit;padding:0 2px}
+.segmini button.on{background:linear-gradient(180deg,#CDDDF7,#91ACDF);color:#fff;box-shadow:0 2px 6px rgba(120,158,210,.30)}
+.saved-note{background:var(--pbb-rose-mist);border-radius:12px;padding:9px 12px;font-size:12.5px;font-weight:500;color:#A04F7D;line-height:1.7;margin-bottom:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <!-- ===== セッション復元中（復元が終わるまでこれだけを表示する） ===== -->
+  <div id="viewLoading">
+    <div class="loading">
+      <img class="auth-mascot" src="assets/mascot.png" alt="">
+      <p class="note" style="margin-top:16px"><span class="spin"></span>セッションを復元しています…</p>
+    </div>
+  </div>
+
+  <!-- ===== ログイン ===== -->
+  <div id="viewAuth" class="hidden">
+    <img class="auth-mascot" src="assets/mascot.png" alt="Pearl Blue Bunny マスコット">
+    <p class="auth-head">状態ダッシュボード</p>
+    <p class="sub" style="text-align:center;margin-bottom:14px">ログインして、状態ダッシュボードを開いてください。</p>
+    <div class="card">
+      <p class="label">ログイン</p>
+      <label class="flabel">メールアドレス</label>
+      <input type="email" class="auth-in" id="authEmail" autocomplete="email">
+      <label class="flabel">パスワード</label>
+      <input type="password" class="auth-in" id="authPass" autocomplete="current-password">
+      <button class="main auth-btn" id="authSignIn">ログイン</button>
+      <p class="note" style="margin-top:10px">このアプリは新規登録を受け付けていません。アカウントをお持ちの方のみログインできます。</p>
+      <p class="err" id="authMsg" style="margin-top:6px"></p>
+    </div>
+  </div>
+
+  <!-- ===== アプリ本体 ===== -->
+  <div id="viewApp" class="hidden">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start">
+      <div><h1 class="app-title">状態ダッシュボード</h1><p class="sub">Muse のいまの状態。</p></div>
+      <button class="linkbtn" id="authSignOut" type="button">ログアウト</button>
+    </div>
+    <div class="goldline"></div>
+    <p class="measured-line hidden" id="measuredLine"></p>
+    <p class="err hidden" id="dashErr"></p>
+    <div id="dashBody"></div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+/* ============================================================
+   CONFIG — 家計簿・レシピと同一プロジェクト（publishable key は公開キー）
+   ============================================================ */
+const SUPABASE_URL = "https://hydseptrtohtsztgpyti.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_bXn_JSST8lKaN1lYHzzxWw_KxjJAFg1";
+
+/* ---------- ユーティリティ ---------- */
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+document.addEventListener('gesturestart', e => e.preventDefault());
+document.addEventListener('gesturechange', e => e.preventDefault());
+
+/* ---------- 状態 ---------- */
+const SNAP_KEY = 'status_dashboard_snapshot';
+const HIST_KEY = 'status_dashboard_history';
+const CHECKLIST_STATUSES = [
+  { key: 'done',    label: '完成' },
+  { key: 'next',    label: '次に作る' },
+  { key: 'todo',    label: '未着手' },
+  { key: 'skipped', label: '見送り' }
+];
+let snap = null;          // { measured_at, payload } | null
+let historyArr = [];      // [{ measured_at, memory_bytes }] 新しい計測が先頭
+let prevBytes = null;     // 履歴2点目（前回）の memory_bytes | null
+let ckEditing = false;    // チェックリスト編集モード
+let ckDraft = [];         // 編集中のドラフト
+let ckSavedNote = false;  // 保存直後のお知らせ表示
+
+/* ============================================================
+   認証ストレージ — 家計簿・レシピから複製（DB名 'ledger-app' / ストア 'kv'、
+   セッションキーは supabase-js 既定のまま＝家計簿・レシピと同一になる）
+   ============================================================ */
+const idbStore = {
+  db: null,
+  open(){ return new Promise((res, rej) => {
+    if(this.db) return res(this.db);
+    const rq = indexedDB.open('ledger-app', 1);
+    rq.onupgradeneeded = () => { rq.result.createObjectStore('kv'); };
+    rq.onsuccess = () => { this.db = rq.result; res(this.db); };
+    rq.onerror = () => rej(rq.error);
+  }); },
+  async getItem(key){
+    try{ const db = await this.open();
+      const v = await new Promise((res, rej) => { const rq = db.transaction('kv').objectStore('kv').get(key); rq.onsuccess = () => res(rq.result || null); rq.onerror = () => rej(rq.error); });
+      if(v != null) return v;
+    }catch(e){}
+    try{ return localStorage.getItem(key); }catch(e){ return null; }
+  },
+  async setItem(key, value){
+    try{ localStorage.setItem(key, value); }catch(e){}
+    try{ const db = await this.open();
+      await new Promise((res, rej) => { const rq = db.transaction('kv','readwrite').objectStore('kv').put(value, key); rq.onsuccess = () => res(); rq.onerror = () => rej(rq.error); });
+    }catch(e){}
+  },
+  async removeItem(key){
+    try{ localStorage.removeItem(key); }catch(e){}
+    try{ const db = await this.open();
+      await new Promise((res, rej) => { const rq = db.transaction('kv','readwrite').objectStore('kv').delete(key); rq.onsuccess = () => res(); rq.onerror = () => rej(rq.error); });
+    }catch(e){}
+  }
+};
+let sb = null, sbUser = null;
+if(window.supabase && SUPABASE_URL && SUPABASE_ANON_KEY){
+  sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { storage: idbStore, persistSession: true, autoRefreshToken: true } });
+}
+</script>
+<script>
+/* ==== CALC BEGIN ====
+   現行スペース client/src/App.tsx から移植した純粋計算。
+   閾値は現行のまま: CAUTION_BYTES=16,500 / CLEAN_BYTES=20,000 / CAUTION_GROWTH=300
+   ==== */
+const CAUTION_BYTES = 16500;
+const CLEAN_BYTES = 20000;
+const CAUTION_GROWTH = 300;
+const VERDICT_LABELS = ['健康', '注意', '要お掃除'];
+
+function fmtNum(n){ return Number(n).toLocaleString('ja-JP'); }
+function fmtBytes(bytes){ return fmtNum(bytes) + ' バイト'; }
+function fmtMeasuredAt(iso){
+  const d = new Date(iso);
+  if(Number.isNaN(d.getTime())) return iso;
+  return new Intl.DateTimeFormat('ja-JP', { timeZone: 'Asia/Tokyo', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' }).format(d);
+}
+/* 現行の formatResetAt は formatMeasuredAt と同一実装 */
+const fmtResetAt = fmtMeasuredAt;
+function fmtRemainingUntilReset(measuredAtIso, resetAtIso){
+  const measured = new Date(measuredAtIso).getTime();
+  const reset = new Date(resetAtIso).getTime();
+  if(Number.isNaN(measured) || Number.isNaN(reset)) return null;
+  const diffMs = reset - measured;
+  if(diffMs <= 0) return 'リセット時刻を過ぎています';
+  const totalMinutes = Math.floor(diffMs / 60000);
+  const days = Math.floor(totalMinutes / (60 * 24));
+  const hours = Math.floor((totalMinutes % (60 * 24)) / 60);
+  const minutes = totalMinutes % 60;
+  if(days > 0) return 'あと ' + days + '日' + hours + '時間';
+  if(hours > 0) return 'あと ' + hours + '時間' + minutes + '分';
+  return 'あと ' + minutes + '分';
+}
+function fmtCount(n){
+  const v = Math.round(n * 10) / 10;
+  return Number.isInteger(v) ? String(v) : v.toFixed(1);
+}
+/* 1日未満の頻度は週換算で表す。スケジュール文に「週」を含む場合は付けない（現行どおり） */
+function frequencySuffix(a){
+  if(a.perDay == null) return '';
+  if(a.perDay >= 1) return '（' + fmtCount(a.perDay) + '回/日）';
+  if(String(a.schedule || '').includes('週')) return '';
+  return '（週' + fmtCount(a.perDay * 7) + '回）';
+}
+function computeDiagnosis(p, previousMemoryBytes){
+  const abn = p.abnormalities || { duplicates: null, expired: null, contradictions: null };
+  const abnRows = [
+    { label: '重複の候補', value: abn.duplicates != null ? abn.duplicates : null },
+    { label: '期限切れの候補', value: abn.expired != null ? abn.expired : null },
+    { label: '矛盾の候補', value: abn.contradictions != null ? abn.contradictions : null }
+  ];
+  const abnMeasured = abnRows.some(r => r.value != null);
+  const abnHits = abnRows.reduce((sum, r) => sum + (r.value != null ? r.value : 0), 0);
+  const growth = previousMemoryBytes != null ? p.memoryBytes - previousMemoryBytes : null;
+
+  let level = 0;
+  const reasons = [];
+  if(p.memoryBytes >= CLEAN_BYTES){
+    level = 2;
+    reasons.push('MEMORY.md がお掃除ライン（' + fmtNum(CLEAN_BYTES) + 'バイト）を超えている');
+  } else if(p.memoryBytes >= CAUTION_BYTES){
+    level = 1;
+    reasons.push('MEMORY.md が注意ライン（' + fmtNum(CAUTION_BYTES) + 'バイト）を超えている');
+  }
+  if(growth != null && growth > CAUTION_GROWTH){
+    if(level < 1) level = 1;
+    reasons.push('前回の計測から ' + fmtNum(growth) + ' バイト増えた');
+  }
+  if(abnHits > 0){
+    if(level < 1) level = 1;
+    reasons.push('異常の候補が合計 ' + abnHits + ' 件ある');
+  }
+  if(reasons.length === 0){
+    reasons.push('サイズも増加ペースもライン内');
+    if(!abnMeasured) reasons.push('重複などの検診は未計測');
+  }
+
+  const prescriptions = [];
+  if(level === 2){
+    prescriptions.push('週2回のお掃除で、古い項目をテーマ別ファイルへ移して MEMORY.md を軽くする（編集前にバックアップ）');
+  } else if(p.memoryBytes >= CAUTION_BYTES){
+    prescriptions.push('注意ラインを超えた分は、詳細をテーマ別ファイルへ移して MEMORY.md を索引として軽く保つ');
+  }
+  if(growth != null && growth > CAUTION_GROWTH){
+    prescriptions.push('増えた話題はサイドチャットへ逃がして、メインの会話は司令塔だけに保つ');
+  }
+  if(!abnMeasured){
+    prescriptions.push('重複・期限切れ・矛盾の検診はまだ未計測。毎晩の読み取り専用チェックで候補を数えるのが次の一歩');
+  } else if(abnHits > 0){
+    prescriptions.push('異常の候補はお掃除のときに確認して整理する（矛盾は自動で統一せず、確認してから直す）');
+  }
+  if(prescriptions.length === 0){
+    prescriptions.push('いまは健康。毎晩の読み取り専用チェックと週2回のお掃除のリズムを続けよう');
+  }
+
+  const autos = Array.isArray(p.automations) ? p.automations : [];
+  const perDayKnown = autos.every(a => a.perDay != null);
+  const perDayTotal = autos.reduce((s, a) => s + (a.perDay != null ? a.perDay : 0), 0);
+  const autoVerdict = !perDayKnown
+    ? '頻度の集計は次回計測から'
+    : perDayTotal <= 12
+      ? '頻度は控えめで適正'
+      : perDayTotal <= 24
+        ? 'やや多め。間引き候補がないか見直しどき'
+        : '多すぎる疑い。頻度の見直しをおすすめ';
+
+  const barPct = Math.min(100, (p.memoryBytes / CLEAN_BYTES) * 100);
+  const cautionPct = (CAUTION_BYTES / CLEAN_BYTES) * 100;
+  return { level, reasons, prescriptions, abnRows, abnMeasured, abnHits, growth, perDayKnown, perDayTotal, autoVerdict, barPct, cautionPct };
+}
+function computeHero(p){
+  const memoryPct = p.configTotalBytes > 0 ? Math.round((p.memoryBytes / p.configTotalBytes) * 100) : 0;
+  return { memoryPct };
+}
+function computeToken(p, measuredAt){
+  const t = p.tokenUsage || null;
+  if(!t) return { has: false, t: null, weekly: null };
+  const pct = Math.round((t.used / t.limit) * 100);
+  const barPct = Math.min(100, (t.used / t.limit) * 100);
+  const remaining = Math.max(0, t.limit - t.used);
+  const compPct = t.compactionAt ? Math.min(100, (t.compactionAt / t.limit) * 100) : null;
+  const compText = t.compactionAt
+    ? (t.used >= t.compactionAt ? '到達済み' : 'あと ' + fmtNum(t.compactionAt - t.used) + ' トークン')
+    : null;
+  const wk = t.weekly || null;
+  const weekly = wk ? {
+    usedPercent: wk.usedPercent,
+    rest: Math.max(0, 100 - wk.usedPercent),
+    barPct: Math.min(100, Math.max(0, wk.usedPercent)),
+    resetText: fmtResetAt(wk.resetAt),
+    remainingText: fmtRemainingUntilReset(measuredAt, wk.resetAt)
+  } : null;
+  return { has: true, t, pct, barPct, remaining, compPct, compText, weekly };
+}
+/* ==== CALC END ==== */
+
+/* ============================================================
+   データ操作（settings テーブルの専用キー2件のみ。家計簿と同型）
+   ============================================================ */
+function normalizeSnap(v){
+  if(!v || typeof v !== 'object') return null;
+  const measured_at = v.measured_at != null ? v.measured_at : (v.measuredAt != null ? v.measuredAt : null);
+  if(!measured_at || !v.payload || typeof v.payload !== 'object') return null;
+  return { measured_at: measured_at, payload: v.payload };
+}
+async function loadData(){
+  const r = await sb.from('settings').select('key,value').in('key', [SNAP_KEY, HIST_KEY]);
+  if(r.error) throw r.error;
+  const kv = {};
+  (r.data || []).forEach(row => { kv[row.key] = row.value; });
+  snap = normalizeSnap(kv[SNAP_KEY]);
+  historyArr = Array.isArray(kv[HIST_KEY]) ? kv[HIST_KEY] : [];
+  /* 前回比較: 履歴の2点目（前回）の memory_bytes。measured_at が null の点もありうる */
+  prevBytes = (historyArr.length >= 2 && historyArr[1] && typeof historyArr[1].memory_bytes === 'number')
+    ? historyArr[1].memory_bytes : null;
+}
+function showDashErr(msg){
+  $('dashErr').textContent = msg;
+  $('dashErr').classList.remove('hidden');
+}
+
+/* ============================================================
+   描画
+   ============================================================ */
+function renderHero(p){
+  const memoryPct = computeHero(p).memoryPct;
+  return '<section class="hero">' +
+    '<p class="hero-t">メモリの状態</p>' +
+    '<div style="display:flex;flex-wrap:wrap;align-items:flex-end;gap:2px 22px">' +
+      '<p style="margin:0"><span class="hero-big">' + esc(fmtNum(p.memoryItems)) + '</span><span class="hero-unit">件の記憶</span></p>' +
+      '<p style="margin:0"><span class="hero-mid">' + esc(fmtNum(p.memoryBytes)) + '</span><span class="hero-unit">バイト</span></p>' +
+    '</div>' +
+    '<div class="bar white" style="margin-top:12px"><div class="fill" style="width:' + memoryPct + '%"></div></div>' +
+    '<p class="hero-note">設定ファイル全体 ' + esc(fmtBytes(p.configTotalBytes)) + ' のうち、MEMORY.md が ' + memoryPct + '%</p>' +
+    '<p class="hero-when">' + esc(fmtMeasuredAt(snap.measured_at)) + ' 時点</p>' +
+  '</section>';
+}
+function renderTiles(p){
+  const stats = [
+    { label: 'スペース', value: (p.spaces || []).length },
+    { label: 'カスタムスキル', value: (p.customSkills || []).length },
+    { label: '自動化', value: (p.automations || []).length },
+    { label: '進行中の目標・追跡', value: (p.projects || []).length }
+  ];
+  return '<div class="tiles">' + stats.map(s =>
+    '<div class="tile"><p class="v" style="margin:0">' + s.value + '<span class="u">件</span></p><p class="l" style="margin:0">' + esc(s.label) + '</p></div>'
+  ).join('') + '</div>';
+}
+function renderTokenCard(p){
+  const c = computeToken(p, snap.measured_at);
+  let h = '<div class="card"><p class="label">トークン使用量' +
+    (c.t && c.t.model ? ' <span class="badge soft" style="margin-left:6px">' + esc(c.t.model) + '</span>' : '') + '</p>';
+  if(!c.has){
+    h += '<p style="margin:2px 0"><span class="badge soft">未計測</span> <span class="note">次回の計測で、セッション状態から取得して表示するよ。</span></p>';
+    return h + '</div>';
+  }
+  const t = c.t;
+  h += '<p class="h3">この会話のコンテキスト</p>';
+  h += '<p style="margin:2px 0"><span class="big-num">' + esc(fmtNum(t.used)) + '</span> <span class="note">/ ' + esc(fmtNum(t.limit)) + ' トークン</span> <strong style="font-size:13px">使用率 ' + c.pct + '%</strong></p>';
+  h += '<div class="bar" style="margin-top:8px"><div class="fill" style="width:' + c.barPct + '%"></div>' +
+    (c.compPct != null ? '<div class="mark" style="left:' + c.compPct + '%"></div>' : '') + '</div>';
+  h += '<div style="margin-top:10px"><div class="kvbox"><span class="k">上限まで残り</span><span class="v">' + esc(fmtNum(c.remaining)) + ' トークン</span></div>';
+  if(t.compactionAt){
+    h += '<div class="kvbox"><span class="k">圧縮ライン（' + esc(fmtNum(t.compactionAt)) + '）まで</span><span class="v">' + esc(c.compText) + '</span></div>';
+  }
+  h += '</div><p class="note">※ セッション状態にもとづく推定値です。</p>';
+  h += '<p class="h3">週間利用上限 <span class="badge soft" style="margin-left:6px">無料プラン</span></p>';
+  if(!c.weekly){
+    h += '<p style="margin:2px 0"><span class="badge soft">未計測</span> <span class="note">次回の計測で、週間上限の使用率とリセット日時を取得して表示するよ。</span></p>';
+  } else {
+    const w = c.weekly;
+    h += '<p style="margin:2px 0"><span class="big-num">' + esc(w.usedPercent) + '</span><span class="big-num" style="font-size:17px">%</span> <span class="note">使用中</span> <strong style="font-size:13px">残り ' + esc(w.rest) + '%</strong></p>';
+    h += '<div class="bar" style="margin-top:8px"><div class="fill lav" style="width:' + w.barPct + '%"></div></div>';
+    h += '<div style="margin-top:10px"><div class="kvbox"><span class="k">リセット日時</span><span class="v">' + esc(w.resetText) + '</span></div>';
+    h += '<div class="kvbox rose"><span class="k">リセットまで</span><span class="v">' + esc(w.remainingText != null ? w.remainingText : '—') + '</span></div></div>';
+    h += '<p class="note">※ リセットまでの残りは計測時点（' + esc(fmtMeasuredAt(snap.measured_at)) + '）から計算しています。</p>';
+  }
+  return h + '</div>';
+}
+function renderDiagnosisCard(p){
+  const d = computeDiagnosis(p, prevBytes);
+  const autos = Array.isArray(p.automations) ? p.automations : [];
+  let h = '<div class="card"><p class="label">メモリ診断</p>';
+  h += '<p style="margin:2px 0"><span class="verdict v' + d.level + '">総合判定：' + VERDICT_LABELS[d.level] + '</span></p>';
+  h += '<p class="note" style="margin:4px 0 0">' + esc(d.reasons.join('・')) + '</p>';
+  h += '<div style="margin-top:12px"><div style="display:flex;justify-content:space-between;gap:10px;align-items:baseline"><span style="font-weight:500;font-size:13.5px">MEMORY.md のバイタル</span><span class="note">' + esc(fmtBytes(p.memoryBytes)) + ' ・ ' + esc(fmtNum(p.memoryItems)) + '項目</span></div>';
+  h += '<div class="bar" style="margin-top:6px"><div class="fill' + (d.level === 2 ? ' pink' : '') + '" style="width:' + d.barPct + '%"></div><div class="mark" style="left:' + d.cautionPct + '%"></div></div>';
+  h += '<p class="note" style="margin-top:5px">注意ライン ' + fmtNum(CAUTION_BYTES) + ' バイト ／ お掃除ライン ' + fmtNum(CLEAN_BYTES) + ' バイト</p>';
+  h += '<p class="note">' + (d.growth == null
+    ? '前回からの増加：比較できる前回計測はまだない（次回から表示）'
+    : '前回からの増加：' + (d.growth >= 0 ? '+' : '') + fmtNum(d.growth) + ' バイト（1日 ' + CAUTION_GROWTH + ' バイト超で注意）') + '</p></div>';
+  h += '<p class="h3">異常の内訳</p>';
+  h += d.abnRows.map(r =>
+    '<div class="lrow"><span class="nm">' + esc(r.label) + '</span>' +
+    (r.value == null ? '<span class="badge soft">未計測</span>' : '<strong style="font-size:13.5px">' + r.value + ' 件</strong>') + '</div>'
+  ).join('');
+  h += '<p class="h3">処方箋</p><ul class="dotlist">' +
+    d.prescriptions.map(x => '<li><span class="dot pink"></span><span>' + esc(x) + '</span></li>').join('') + '</ul>';
+  h += '<div class="subbox"><p class="h3" style="margin-top:0">自動運転検診</p>';
+  h += '<p style="font-size:13px;margin:2px 0;line-height:1.7">自動化 ' + autos.length + ' 件' +
+    (d.perDayKnown ? ' ・ 1日あたり約 ' + fmtCount(d.perDayTotal) + ' 回起動' : '') + ' ― ' + esc(d.autoVerdict) + '</p>';
+  h += autos.map(a =>
+    '<div style="margin-top:7px"><div style="font-size:13px;font-weight:500;word-break:break-word">' + esc(a.name) + '</div>' +
+    '<div style="font-size:11.5px;color:var(--pbb-muted-blue-gray)">' + esc(a.schedule) + esc(frequencySuffix(a)) + '</div></div>'
+  ).join('');
+  h += '</div>';
+  h += '<p class="h3">お掃除のやり方</p><ul class="dotlist">' +
+    '<li><span class="dot peri"></span><span>毎晩の読み取り専用チェックで、重複・期限切れ・矛盾の候補を見つける（このチェックでは何も消さない）</span></li>' +
+    '<li><span class="dot peri"></span><span>週2回（月・木）のお掃除で、編集前に必ずバックアップを取ってから、古い項目や詳しい内容をテーマ別ファイルへ移し、MEMORY.md は索引として軽く保つ</span></li>' +
+    '<li><span class="dot peri"></span><span>矛盾している項目は勝手に統一せず、お嬢に確認してから直す</span></li></ul>' +
+    '<p class="note" style="margin-top:6px">このページは診断結果を見せる担当だよ。検診とお掃除そのものは、朔の定期タスク側で行うね。</p>';
+  return h + '</div>';
+}
+function renderLists(p){
+  const spaces = Array.isArray(p.spaces) ? p.spaces : [];
+  const files = Array.isArray(p.configFiles) ? p.configFiles : [];
+  const skills = Array.isArray(p.customSkills) ? p.customSkills : [];
+  const autos = Array.isArray(p.automations) ? p.automations : [];
+  const projects = Array.isArray(p.projects) ? p.projects : [];
+  const services = Array.isArray(p.services) ? p.services : [];
+  let h = '';
+  h += '<div class="card"><p class="label">スペース</p>' + spaces.map(s =>
+    '<div class="lrow"><span class="nm">' + esc(s.name) + '</span><span class="badge soft">' + esc(s.placement) + '</span></div>'
+  ).join('') + '</div>';
+  const maxFileBytes = files.reduce((m, f) => Math.max(m, f.bytes || 0), 1);
+  h += '<div class="card"><p class="label">設定ファイル</p>' + files.map(f => {
+    const sub = f.items != null ? (f.items + '項目') : (f.note ? f.note : '');
+    return '<div style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;gap:10px;align-items:baseline">' +
+      '<span style="font-size:13.5px;font-weight:500;min-width:0;word-break:break-word">' + esc(f.name) +
+      (sub ? ' <span style="font-size:11.5px;color:var(--pbb-muted-blue-gray)">' + esc(sub) + '</span>' : '') + '</span>' +
+      '<span class="note" style="white-space:nowrap">' + esc(fmtBytes(f.bytes)) + '</span></div>' +
+      '<div class="bar sm" style="margin-top:4px"><div class="fill' + (f.name === 'MEMORY.md' ? ' pink' : '') + '" style="width:' + ((f.bytes || 0) / maxFileBytes * 100) + '%"></div></div></div>';
+  }).join('') + '<p style="text-align:right;font-weight:700;font-size:13px;margin:4px 0">合計 ' + esc(fmtBytes(p.configTotalBytes)) + '</p></div>';
+  h += '<div class="card"><p class="label">カスタムスキル</p><div class="chips">' +
+    skills.map(s => '<span class="skillchip">' + esc(s) + '</span>').join('') + '</div></div>';
+  h += '<div class="card"><p class="label">自動化</p>' + autos.map(a =>
+    '<div class="lrow" style="display:block"><div class="nm">' + esc(a.name) + '</div><div class="dt">' + esc(a.schedule) + '</div></div>'
+  ).join('') + '</div>';
+  h += '<div class="card"><p class="label">進行中の目標・追跡項目</p><ul class="dotlist">' +
+    projects.map(x => '<li><span class="dot pink"></span><span style="font-weight:500">' + esc(x) + '</span></li>').join('') + '</ul></div>';
+  const badgeCls = { connected: 'peri', available: 'lav', unverified: 'soft' };
+  const badgeLabel = { connected: '接続済み', available: '利用可', unverified: '未確認' };
+  h += '<div class="card"><p class="label">連携サービス</p>' + services.map(s =>
+    '<div class="lrow" style="display:block"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center">' +
+    '<span class="nm">' + esc(s.name) + '</span><span class="badge ' + (badgeCls[s.status] || 'soft') + '">' + (badgeLabel[s.status] || esc(s.status)) + '</span></div>' +
+    '<div class="dt">' + esc(s.detail) + '</div></div>'
+  ).join('') + '</div>';
+  return h;
+}
+function renderChecklistCard(p){
+  const list = Array.isArray(p.checklist) ? p.checklist : [];
+  let h = '<div class="card"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px">' +
+    '<p class="label" style="flex:1">憧れアプリ制作チェックリスト</p>';
+  if(!ckEditing) h += '<button type="button" class="ghost" id="ckEditBtn" style="min-height:36px;padding:0 14px;font-size:12.5px;flex-shrink:0">手動で編集</button>';
+  h += '</div>';
+  if(ckSavedNote && !ckEditing) h += '<p class="saved-note">保存したよ。次回の自動計測でも、この内容がそのまま引き継がれるよ。</p>';
+  if(!ckEditing){
+    const done = list.filter(c => c.status === 'done').length;
+    const skipped = list.filter(c => c.status === 'skipped').length;
+    const pct = list.length ? (done / list.length) * 100 : 0;
+    h += '<div style="display:flex;align-items:center;gap:10px"><div class="bar" style="flex:1"><div class="fill pink" style="width:' + pct + '%"></div></div>' +
+      '<p style="font-size:12.5px;font-weight:700;margin:0;white-space:nowrap">' + done + ' / ' + list.length + ' 完成' +
+      (skipped > 0 ? '・残り' + skipped + '件は見送り' : '') + '</p></div>';
+    h += list.map((item, i) => {
+      const numCls = item.status === 'done' ? 'done' : (item.status === 'next' ? 'next' : 'other');
+      const mark = item.status === 'done' ? '✓' : String(i + 1);
+      const right = item.status === 'skipped'
+        ? '<span class="badge soft">見送り</span>'
+        : item.status === 'done'
+          ? '<span class="ck-note">' + esc(item.note != null && item.note !== '' ? item.note : '完成') + '</span>'
+          : (item.note ? '<span class="ck-note">' + esc(item.note) + '</span>' : '');
+      return '<div class="lrow"><span style="display:flex;align-items:center;gap:10px;min-width:0">' +
+        '<span class="ck-num ' + numCls + '">' + mark + '</span>' +
+        '<span class="ck-title' + (item.status === 'done' ? ' done' : item.status === 'skipped' ? ' skipped' : '') + '">' + esc(item.title) + '</span></span>' + right + '</div>';
+    }).join('');
+  } else {
+    h += ckDraft.map((item, i) => {
+      const seg = CHECKLIST_STATUSES.map(s =>
+        '<button type="button" data-ckst="' + i + '" data-v="' + s.key + '"' + (item.status === s.key ? ' class="on"' : '') + '>' + s.label + '</button>'
+      ).join('');
+      return '<div class="editbox">' +
+        '<label class="flabel">項目' + (i + 1) + 'のタイトル（200字まで）</label>' +
+        '<input type="text" data-cktitle="' + i + '" maxlength="200" value="' + esc(item.title) + '">' +
+        '<div class="segmini" style="margin-bottom:8px">' + seg + '</div>' +
+        '<label class="flabel">メモ（任意・200字まで）</label>' +
+        '<input type="text" data-cknote="' + i + '" maxlength="200" placeholder="メモ（任意）" value="' + esc(item.note || '') + '">' +
+        '<div style="text-align:right"><button type="button" class="linkbtn" data-ckdel="' + i + '" style="color:#A8556F">この項目を削除</button></div>' +
+      '</div>';
+    }).join('');
+    h += '<button type="button" class="ghost" id="ckAddBtn" style="min-height:38px;font-size:12.5px"' + (ckDraft.length >= 50 ? ' disabled' : '') + '>＋ 項目を追加</button>';
+    if(ckDraft.length >= 50) h += '<p class="note" style="margin-top:4px">チェックリストは最大50件までです。</p>';
+    h += '<p class="err hidden" id="ckErr" style="margin-top:8px"></p>';
+    h += '<div style="display:flex;gap:8px;margin-top:10px"><button type="button" class="main" id="ckSaveBtn" style="flex:1">保存する</button><button type="button" class="ghost" id="ckCancelBtn">やめる</button></div>';
+    h += '<p class="note" style="margin-top:6px">保存すると、スナップショットのチェックリストだけが差し替わります。計測日時と他の計測値は変わりません。</p>';
+  }
+  return h + '</div>';
+}
+function renderDash(){
+  $('dashErr').classList.add('hidden');
+  if(!snap){
+    $('measuredLine').classList.add('hidden');
+    $('dashBody').innerHTML = '<div class="card"><div class="empty"><img src="assets/mascot.png" alt="">' +
+      '<p class="sname" style="text-align:center">まだ計測データがないよ</p>' +
+      '<p class="note">計測データが保存されると、ここに Muse の状態が並びます。</p></div></div>';
+    return;
+  }
+  const p = snap.payload;
+  $('measuredLine').textContent = fmtMeasuredAt(snap.measured_at) + ' に計測';
+  $('measuredLine').classList.remove('hidden');
+  $('dashBody').innerHTML = renderHero(p) + renderTiles(p) + renderTokenCard(p) + renderDiagnosisCard(p) + renderLists(p) + renderChecklistCard(p);
+  bindChecklist();
+}
+
+/* ============================================================
+   チェックリスト編集（payload.checklist だけを差し替えて保存する）
+   ============================================================ */
+function bindChecklist(){
+  const eb = $('ckEditBtn');
+  if(eb) eb.onclick = () => {
+    ckDraft = (Array.isArray(snap.payload.checklist) ? snap.payload.checklist : []).map(c => ({
+      title: c.title || '', status: c.status || 'todo', note: c.note || ''
+    }));
+    ckEditing = true;
+    ckSavedNote = false;
+    renderDash();
+  };
+  if(!ckEditing) return;
+  document.querySelectorAll('[data-cktitle]').forEach(inp => {
+    inp.oninput = () => { ckDraft[Number(inp.dataset.cktitle)].title = inp.value; };
+  });
+  document.querySelectorAll('[data-cknote]').forEach(inp => {
+    inp.oninput = () => { ckDraft[Number(inp.dataset.cknote)].note = inp.value; };
+  });
+  document.querySelectorAll('[data-ckst]').forEach(b => {
+    b.onclick = () => { ckDraft[Number(b.dataset.ckst)].status = b.dataset.v; renderDash(); };
+  });
+  document.querySelectorAll('[data-ckdel]').forEach(b => {
+    b.onclick = () => { ckDraft.splice(Number(b.dataset.ckdel), 1); renderDash(); };
+  });
+  const ab = $('ckAddBtn');
+  if(ab) ab.onclick = () => {
+    if(ckDraft.length < 50){ ckDraft.push({ title: '', status: 'todo', note: '' }); renderDash(); }
+  };
+  const cb = $('ckCancelBtn');
+  if(cb) cb.onclick = () => { ckEditing = false; renderDash(); };
+  const sv = $('ckSaveBtn');
+  if(sv) sv.onclick = saveChecklist;
+}
+async function saveChecklist(){
+  const err = msg => {
+    const e = $('ckErr');
+    if(e){ e.textContent = msg; e.classList.remove('hidden'); }
+  };
+  if(ckDraft.length > 50){ err('チェックリストは最大50件までです。'); return; }
+  if(ckDraft.some(it => !String(it.title || '').trim())){ err('タイトルが空の項目があるよ。入れてから保存してね。'); return; }
+  if(ckDraft.some(it => String(it.title || '').length > 200)){ err('タイトルは200字までです。'); return; }
+  if(ckDraft.some(it => String(it.note || '').length > 200)){ err('メモは200字までです。'); return; }
+  const items = ckDraft.map(it => {
+    const o = { title: String(it.title).trim(), status: it.status };
+    const n = String(it.note || '').trim();
+    if(n) o.note = n;
+    return o;
+  });
+  const btn = $('ckSaveBtn');
+  if(btn){ btn.disabled = true; btn.textContent = '保存中…'; }
+  try{
+    const newPayload = Object.assign({}, snap.payload, { checklist: items });
+    const value = { measured_at: snap.measured_at, payload: newPayload };
+    const r = await sb.from('settings').upsert(
+      [{ user_id: sbUser.id, key: SNAP_KEY, value: value }],
+      { onConflict: 'user_id,key' }
+    );
+    if(r.error) throw r.error;
+    snap = value;
+    ckEditing = false;
+    ckSavedNote = true;
+    renderDash();
+  }catch(e){
+    if(btn){ btn.disabled = false; btn.textContent = '保存する'; }
+    err('保存できなかった: ' + (e.message || e));
+  }
+}
+
+/* ============================================================
+   認証・起動
+   セッション復元が終わるまでは「復元中」表示のみとし、ログイン画面も
+   データも出さない。未ログインと確定した時だけログイン画面を出す。
+   データ取得は復元完了後にのみ開始する。
+   エラー時は勝手にサインアウトしない（レシピと同方針）。
+   ============================================================ */
+function showAuth(){
+  $('viewLoading').classList.add('hidden');
+  $('viewAuth').classList.remove('hidden');
+  $('viewApp').classList.add('hidden');
+}
+async function boot(){
+  if(!sb){ showAuth(); $('authMsg').textContent = '接続の初期化に失敗しました。通信環境を確認して、ページを開き直してください。'; return; }
+  if(!sbUser){ showAuth(); return; }
+  $('viewLoading').classList.add('hidden');
+  $('viewAuth').classList.add('hidden');
+  $('viewApp').classList.remove('hidden');
+  $('dashBody').innerHTML = '<div class="card"><p class="note"><span class="spin"></span>読み込んでいます…</p></div>';
+  try{
+    await loadData();
+  }catch(e){
+    $('dashBody').innerHTML = '<div class="card"><div class="empty"><img src="assets/mascot.png" alt=""><p class="err">データの読み込みに失敗しました: ' + esc(e.message || e) + '</p><button class="ghost" id="retryLoad" type="button">もう一度読み込む</button></div></div>';
+    const rb = $('retryLoad'); if(rb) rb.onclick = boot;
+    return;
+  }
+  renderDash();
+}
+async function initAuth(){
+  const sess = await sb.auth.getSession();
+  sbUser = sess.data.session ? sess.data.session.user : null;
+  let booted = false;
+  sb.auth.onAuthStateChange(async (ev, session) => {
+    sbUser = session ? session.user : null;
+    if(ev === 'SIGNED_OUT'){ showAuth(); return; }
+    if(sbUser && !booted){ booted = true; await boot(); }
+  });
+  if(sbUser){ booted = true; await boot(); }
+  else showAuth();
+}
+if(sb){
+  $('authSignIn').onclick = async () => {
+    $('authMsg').textContent = '';
+    const r = await sb.auth.signInWithPassword({ email: $('authEmail').value.trim(), password: $('authPass').value });
+    if(r.error){ $('authMsg').textContent = 'ログインできませんでした: ' + r.error.message; return; }
+    sbUser = r.data.user;
+    await boot();
+  };
+  $('authSignOut').onclick = async () => { await sb.auth.signOut(); showAuth(); };
+  initAuth().catch(e => { showAuth(); $('authMsg').textContent = '初期化に失敗しました: ' + (e.message || e); });
+} else {
+  showAuth();
+}
+</script>
+</body>
+</html>
